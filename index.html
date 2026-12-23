@@ -1,0 +1,1041 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Discord Timestamp | 日時メーカー</title>
+
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <style>
+        /* ========================================
+           基本設定
+        ======================================== */
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0; background: #f3f6fb; color: #24334b;
+            font: 15px/1.6 system-ui, sans-serif;
+        }
+
+        main { max-width: 1100px; margin: auto; padding: 28px 20px 48px; }
+
+        h1 { font-size: clamp(20px, 4vw, 28px); margin: 0; }
+        h2 { font-size: 17px; margin: 0 0 10px; }
+        p { margin: 4px 0; color: #64748b; }
+
+        button, input, select { font: inherit; color: inherit; }
+
+        .hidden, [hidden] { display: none !important; }
+
+        /* ========================================
+           ヘッダー
+        ======================================== */
+
+        header {
+            display: flex; align-items: center; gap: 14px;
+            border-bottom: 1px solid #dce3ef;
+            padding-bottom: 16px; margin-bottom: 18px;
+        }
+
+        header > div:nth-child(2) { flex: 1; }
+
+        .logo {
+            background: #5865f2; color: white;
+            border-radius: 15px; padding: 12px; font-size: 24px;
+        }
+
+        #lang {
+            min-height: 36px; font-size: 13px;
+            background: white; border: 1px solid #dce3ef;
+            border-radius: 8px; padding: 6px;
+            max-width: 100%; cursor: pointer; white-space: nowrap;
+        }
+
+        /* ========================================
+           メインレイアウト
+        ======================================== */
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+            gap: 20px; align-items: start;
+        }
+
+        .panel {
+            background: white; border: 1px solid #e0e6ef;
+            border-radius: 20px; padding: 16px;
+            box-shadow: 0 5px 24px #26365b08; min-width: 0;
+        }
+
+        .tag { font-size: 12px; color: #64748b; }
+
+        .label {
+            display: block; font-size: 13px;
+            font-weight: 700; margin: 10px 0 5px;
+        }
+
+        /* ========================================
+           共通ボタン
+        ======================================== */
+
+        button {
+            cursor: pointer; border: 1px solid #dce3ef;
+            background: white; border-radius: 10px;
+            min-height: 44px; padding: 8px 12px;
+            font-weight: 600; touch-action: manipulation;
+        }
+
+        button:hover { border-color: #5865f2; }
+
+        button:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 3px solid #a5b4fc; outline-offset: 2px;
+        }
+
+        .active {
+            background: #eef0ff; border-color: #5865f2; color: #4654d6;
+        }
+
+        .primary {
+            background: #5865f2; color: white;
+            border-color: #5865f2; width: 100%; margin-top: 10px;
+        }
+
+        /* ========================================
+           タイムゾーン
+        ======================================== */
+
+        .zone-line {
+            display: flex; align-items: center;
+            gap: 8px; margin-bottom: 10px; font-size: 12px;
+        }
+
+        #zone {
+            flex: 1; min-width: 0; max-width: 100%;
+            border: 1px solid #dce3ef; border-radius: 8px;
+            padding: 5px; background: white;
+        }
+
+        /* ========================================
+           日時指定タブ
+        ======================================== */
+
+        .tabs, .units, .quick, .direction {
+            display: flex; gap: 6px; flex-wrap: wrap;
+        }
+
+        .tabs {
+            background: #edf1f8; padding: 5px;
+            border-radius: 12px; margin-bottom: 10px;
+        }
+
+        .tabs button { flex: 1; border: 0; background: transparent; }
+
+        .tabs button.active {
+            background: white; color: #4654d6;
+            box-shadow: 0 2px 6px #24334b15;
+        }
+
+        /* ========================================
+           相対時間の設定
+        ======================================== */
+
+        .stepper {
+            display: grid; grid-template-columns: 54px 1fr 54px;
+            gap: 8px; margin: 10px 0;
+        }
+
+        .stepper input {
+            width: 100%; min-width: 0; text-align: center;
+            font-size: 30px; font-weight: 700;
+            border: 1px solid #dce3ef; border-radius: 12px;
+            appearance: textfield;
+        }
+
+        .stepper input::-webkit-inner-spin-button { appearance: none; }
+        .stepper button { font-size: 24px; }
+
+        .units button, .direction button { flex: 1; }
+        .quick button { flex: 1; white-space: nowrap; }
+
+        /* ========================================
+           カレンダー
+        ======================================== */
+
+        .calendar-head {
+            display: flex; align-items: center;
+            justify-content: space-between; margin-bottom: 10px;
+        }
+
+        .calendar {
+            display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 3px; text-align: center;
+        }
+
+        .calendar button { padding: 0; min-height: 40px; border: 0; }
+        .calendar button.active { background: #5865f2; color: white; }
+        .calendar .today { box-shadow: inset 0 0 0 1px #5865f2; }
+
+        .weekday { font-size: 12px; color: #64748b; }
+
+        .time { display: flex; align-items: center; gap: 6px; }
+
+        .time input {
+            width: 100%; min-width: 0; padding: 10px;
+            border: 1px solid #dce3ef; border-radius: 10px;
+            text-align: center; font-size: 20px;
+        }
+
+        /* ========================================
+           設定した日時
+        ======================================== */
+
+        .target {
+            background: #f1f5ff; border-radius: 12px;
+            padding: 9px; margin-top: 10px; overflow-wrap: anywhere;
+        }
+
+        .target strong { display: block; font-size: 18px; }
+
+        /* ========================================
+           Discord表示形式
+        ======================================== */
+
+        .formats { display: grid; gap: 4px; }
+
+        .format {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px; align-items: center;
+            border: 1px solid #e0e6ef;
+            border-radius: 8px; padding: 4px 8px;
+        }
+
+        .format.selected {
+            border-color: #5865f2; background: #f7f7ff;
+        }
+
+        .pick {
+            border: 0; background: transparent;
+            text-align: left; padding: 0; min-width: 0;
+            min-height: 34px; font-weight: 400;
+            display: flex; align-items: center;
+            justify-content: space-between; gap: 8px;
+        }
+
+        .pick span {
+            display: block; font-size: 13px;
+            color: #24334b; flex-shrink: 0; overflow-wrap: anywhere;
+        }
+
+        .pick strong {
+            display: block; font-size: 13px; font-weight: 600;
+            color: #4654d6; text-align: right; overflow-wrap: anywhere;
+        }
+
+        .copy { font-size: 13px; min-height: 34px; padding: 4px 10px; }
+
+        /* ========================================
+           コード表示
+        ======================================== */
+
+        .code {
+            display: flex; gap: 8px; align-items: center;
+            margin-top: 8px; background: #f3f5f9;
+            padding: 5px 8px; border-radius: 10px;
+        }
+
+        .code code { flex: 1; overflow-wrap: anywhere; min-width: 0; }
+
+        /* ========================================
+           通知・フッター
+        ======================================== */
+
+        .toast {
+            position: fixed; bottom: 24px; left: 50%;
+            transform: translateX(-50%);
+            background: #26334b; color: white;
+            padding: 12px 20px; border-radius: 12px;
+            z-index: 5; max-width: 90%; text-align: center;
+        }
+
+        footer {
+            text-align: center; color: #64748b;
+            font-size: 12px; margin-top: 22px;
+        }
+
+        /* ========================================
+           スマートフォン対応
+        ======================================== */
+
+        @media (max-width: 740px) {
+            main { padding: 16px 12px 32px; }
+            .layout { grid-template-columns: 1fr; gap: 14px; }
+            .panel { padding: 12px; border-radius: 16px; }
+
+            header { gap: 8px; margin-bottom: 16px; }
+            header p { font-size: 12px; }
+            .logo { padding: 9px; }
+
+            button, input { font-size: 16px; }
+            .quick button { flex: 1 0 27%; min-height: 38px; }
+            .stepper input { font-size: 24px; }
+            .calendar button { min-height: 44px; }
+
+            .format { padding: 3px 6px; }
+            .copy { font-size: 13px; min-height: 40px; }
+            .pick { min-height: 40px; }
+        }
+
+        @media (max-width: 420px) {
+            .pick { gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
+            .pick strong { text-align: left; font-size: 12px; }
+            .pick span { font-size: 12px; }
+            .format { gap: 4px; }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+
+        <!-- ヘッダー -->
+        <header>
+            <div class="logo" aria-hidden="true">◷</div>
+
+            <div>
+                <h1>Discord タイムスタンプ</h1>
+                <p>日時を選ぶだけ。Discordで使える時間表示。</p>
+            </div>
+
+            <select id="lang" aria-label="言語">
+                <option value="ja">日本語</option>
+                <option value="en">英語</option>
+            </select>
+        </header>
+
+        <div class="layout">
+
+            <!-- 日時設定パネル -->
+            <section class="panel">
+                <h2>01　日時を設定</h2>
+
+                <div class="zone-line">
+                    <span id="zoneLabel">タイムゾーン</span>
+                    <select id="zone" aria-labelledby="zoneLabel"></select>
+                </div>
+
+                <div class="tabs">
+                    <button id="relTab" class="active">現在から指定</button>
+                    <button id="absTab">カレンダーで指定</button>
+                </div>
+
+                <!-- 現在から日時を指定 -->
+                <div id="relative">
+                    <span class="label">どれくらい先・前？</span>
+
+                    <div class="stepper">
+                        <button id="minus" aria-label="減らす">−</button>
+                        <input id="amount" type="number" inputmode="numeric"
+                               min="0" max="99999" value="2" aria-label="時間の数値">
+                        <button id="plus" aria-label="増やす">＋</button>
+                    </div>
+
+                    <div class="units" id="units"></div>
+
+                    <div class="label">方向</div>
+                    <div class="direction">
+                        <button id="future" class="active">後</button>
+                        <button id="past">前</button>
+                    </div>
+
+                    <div class="label">クイック設定</div>
+                    <div class="quick" id="quick"></div>
+
+                    <button class="primary" id="apply">今から計算し直す</button>
+                </div>
+
+                <!-- カレンダーから日時を指定 -->
+                <div id="absolute" hidden>
+                    <div class="calendar-head">
+                        <button id="prev" aria-label="前の月">‹</button>
+                        <strong id="month"></strong>
+                        <button id="next" aria-label="次の月">›</button>
+                    </div>
+
+                    <div class="calendar" id="calendar"></div>
+
+                    <div class="label">時刻（24時間表示）</div>
+
+                    <div class="time">
+                        <input id="hh" type="number" min="0" max="23" aria-label="時">
+                        :
+                        <input id="mm" type="number" min="0" max="59" aria-label="分">
+                        :
+                        <input id="ss" type="number" min="0" max="59" aria-label="秒">
+                    </div>
+
+                    <button class="primary" id="today">現在の日時に戻す</button>
+                </div>
+
+                <!-- 選択した日時 -->
+                <div class="target">
+                    <span class="tag">設定した日時</span>
+                    <strong id="target"></strong>
+                    <span id="remaining"></span>
+                </div>
+            </section>
+
+            <!-- 表示形式・コピー -->
+            <section class="panel">
+                <h2>02　表示形式を選んでコピー</h2>
+
+                <div class="formats" id="formats"></div>
+
+                <div class="code">
+                    <code id="code"></code>
+                    <button id="copyMain" class="copy">コピー</button>
+                </div>
+
+                <div class="code">
+                    <code id="unix"></code>
+                    <button id="copyUnix" class="copy">数字のみコピー</button>
+                </div>
+
+                <p class="tag">コピーしたコードをDiscordのメッセージに貼り付けて送信してください。表示は閲覧者の言語・タイムゾーンに従います。</p>
+            </section>
+
+        </div>
+
+        <!-- フッター -->
+        <footer>
+            Discord 非公式ツール · データ送信なし · 世界のタイムゾーン対応
+        </footer>
+
+    </main>
+
+    <!-- コピー完了通知 -->
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <script>
+        /* ========================================
+           基本設定・変数
+        ======================================== */
+
+        const $ = id => document.getElementById(id);
+        const now = () => Math.floor(Date.now() / 1000);
+        const pad = n => String(n).padStart(2, '0');
+
+        let lang = 'ja';
+        let zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+        let target = now() + 120;
+        let unit = 60;
+        let dir = 1;
+        let selected = 'R';
+        let mode = 'rel';
+
+        let day = wall(target);
+        let year = day.getUTCFullYear();
+        let month = day.getUTCMonth();
+
+        let timer;
+
+        /* ========================================
+           Discordの表示形式
+        ======================================== */
+
+        const forms = [
+            ['R', '相対時間'],
+            ['t', '時刻'],
+            ['T', '時刻（秒あり）'],
+            ['d', '短い日付'],
+            ['D', '長い日付'],
+            ['f', '日付と時刻'],
+            ['F', '曜日付き日時']
+        ];
+
+        /* ========================================
+           タイムゾーン・日時変換
+        ======================================== */
+
+        function wall(timestamp) {
+            const formatter = new Intl.DateTimeFormat('en-GB', {
+                timeZone: zone,
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit',
+                hourCycle: 'h23'
+            });
+
+            const parts = Object.fromEntries(
+                formatter.formatToParts(new Date(timestamp * 1000))
+                    .map(part => [part.type, part.value])
+            );
+
+            return new Date(Date.UTC(
+                +parts.year, +parts.month - 1, +parts.day,
+                +parts.hour, +parts.minute, +parts.second
+            ));
+        }
+
+        function fromWall(value) {
+            let guess = value;
+
+            for (let i = 0; i < 5; i++) {
+                const diff = value - wall(guess).getTime() / 1000;
+
+                if (!diff) return guess;
+                guess += diff;
+            }
+
+            return null;
+        }
+
+        function fmt(timestamp, options) {
+            return new Intl.DateTimeFormat(
+                lang === 'ja' ? 'ja-JP' : 'en-US',
+                { timeZone: zone, ...options }
+            ).format(new Date(timestamp * 1000));
+        }
+
+        /* ========================================
+           表示内容の生成
+        ======================================== */
+
+        function relative() {
+            const diff = target - now();
+            const abs = Math.abs(diff);
+
+            const units = abs < 60 ? ['second', 1]
+                : abs < 3600 ? ['minute', 60]
+                : abs < 86400 ? ['hour', 3600]
+                : ['day', 86400];
+
+            return new Intl.RelativeTimeFormat(lang, {
+                numeric: 'auto'
+            }).format(
+                Math.sign(diff) * Math.round(abs / units[1]),
+                units[0]
+            );
+        }
+
+        function display(type) {
+            const date = {
+                year: 'numeric', month: 'long', day: 'numeric'
+            };
+
+            const time = {
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+            };
+
+            const options = {
+                t: time,
+                T: { ...time, second: '2-digit' },
+                d: { year: 'numeric', month: '2-digit', day: '2-digit' },
+                D: date,
+                f: { ...date, ...time },
+                F: { ...date, ...time, weekday: 'long' }
+            };
+
+            return type === 'R' ? relative() : fmt(target, options[type]);
+        }
+
+        function code(type) {
+            return `<t:${target}:${type}>`;
+        }
+
+        function render() {
+            $('target').textContent = display('F') + ' (' + zone + ')';
+            $('remaining').textContent = relative();
+            $('code').textContent = code(selected);
+            $('unix').textContent = target;
+
+            for (const [type] of forms) {
+                $('v' + type).textContent = display(type);
+                $('r' + type).classList.toggle('selected', selected === type);
+                $('p' + type).setAttribute('aria-pressed', selected === type);
+            }
+        }
+
+        /* ========================================
+           相対時間の計算
+        ======================================== */
+
+        function amount() {
+            return Math.min(99999, Math.max(
+                0, Math.trunc(Number($('amount').value) || 0)
+            ));
+        }
+
+        function calc() {
+            target = now() + amount() * unit * dir;
+            render();
+        }
+
+        function setUnit(value) {
+            unit = value;
+
+            document.querySelectorAll('#units button').forEach(button => {
+                button.classList.toggle('active', +button.dataset.v === value);
+            });
+        }
+
+        function setDir(value) {
+            dir = value;
+
+            $('future').classList.toggle('active', value === 1);
+            $('past').classList.toggle('active', value === -1);
+        }
+
+        function button(text, action, parent) {
+            const element = document.createElement('button');
+
+            element.textContent = text;
+            element.onclick = action;
+            parent.append(element);
+
+            return element;
+        }
+
+        /* ========================================
+           時間単位・クイック設定
+        ======================================== */
+
+        const timeUnits = [
+            ['秒', 1], ['分', 60],
+            ['時間', 3600], ['日', 86400]
+        ];
+
+        for (const [name, value] of timeUnits) {
+            const element = button(name, () => {
+                setUnit(value);
+                calc();
+            }, $('units'));
+
+            element.dataset.v = value;
+        }
+
+        setUnit(60);
+
+        const quickSettings = [
+            ['2分後', 2, 60],
+            ['5分後', 5, 60],
+            ['10分後', 10, 60],
+            ['30分後', 30, 60],
+            ['1時間後', 1, 3600],
+            ['明日の今頃', 1, 86400]
+        ];
+
+        for (const [name, value, timeUnit] of quickSettings) {
+            button(name, () => {
+                $('amount').value = value;
+                setUnit(timeUnit);
+                setDir(1);
+                calc();
+            }, $('quick'));
+        }
+
+        /* ========================================
+           相対時間の操作イベント
+        ======================================== */
+
+        $('minus').onclick = () => {
+            $('amount').value = Math.max(0, amount() - 1);
+            calc();
+        };
+
+        $('plus').onclick = () => {
+            $('amount').value = Math.min(99999, amount() + 1);
+            calc();
+        };
+
+        $('amount').oninput = calc;
+
+        $('amount').onchange = () => {
+            $('amount').value = amount();
+            calc();
+        };
+
+        $('future').onclick = () => { setDir(1); calc(); };
+        $('past').onclick = () => { setDir(-1); calc(); };
+        $('apply').onclick = calc;
+
+        /* ========================================
+           カレンダーの生成
+        ======================================== */
+
+        function sync() {
+            day = wall(target);
+            year = day.getUTCFullYear();
+            month = day.getUTCMonth();
+
+            $('hh').value = pad(day.getUTCHours());
+            $('mm').value = pad(day.getUTCMinutes());
+            $('ss').value = pad(day.getUTCSeconds());
+
+            calendar();
+        }
+
+        function calendar() {
+            $('month').textContent = new Intl.DateTimeFormat(lang, {
+                year: 'numeric', month: 'long', timeZone: 'UTC'
+            }).format(new Date(Date.UTC(year, month, 1)));
+
+            $('calendar').replaceChildren();
+
+            const weekdays = lang === 'ja'
+                ? ['日', '月', '火', '水', '木', '金', '土']
+                : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+            for (const weekday of weekdays) {
+                const element = document.createElement('span');
+
+                element.className = 'weekday';
+                element.textContent = weekday;
+                $('calendar').append(element);
+            }
+
+            const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
+            const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+            const today = wall(now());
+
+            for (let i = 0; i < firstDay; i++) {
+                $('calendar').append(document.createElement('span'));
+            }
+
+            for (let date = 1; date <= lastDay; date++) {
+                const element = button(date, () => {
+                    day = new Date(Date.UTC(year, month, date));
+                    updateAbs();
+                    calendar();
+                }, $('calendar'));
+
+                const isSelected = day.getUTCFullYear() === year
+                    && day.getUTCMonth() === month
+                    && day.getUTCDate() === date;
+
+                const isToday = today.getUTCFullYear() === year
+                    && today.getUTCMonth() === month
+                    && today.getUTCDate() === date;
+
+                element.classList.toggle('active', isSelected);
+                element.classList.toggle('today', isToday);
+            }
+        }
+
+        /* ========================================
+           カレンダー・時刻の更新
+        ======================================== */
+
+        function updateAbs() {
+            const values = ['hh', 'mm', 'ss'].map((id, index) => {
+                return Math.min(index === 0 ? 23 : 59, Math.max(
+                    0, Math.trunc(Number($(id).value) || 0)
+                ));
+            });
+
+            const value = Date.UTC(
+                day.getUTCFullYear(), day.getUTCMonth(),
+                day.getUTCDate(), ...values
+            ) / 1000;
+
+            const timestamp = fromWall(value);
+
+            if (timestamp === null) {
+                $('remaining').textContent = lang === 'ja'
+                    ? '夏時間の切替で存在しない時刻です'
+                    : 'This time does not exist due to daylight saving.';
+                return;
+            }
+
+            target = timestamp;
+            render();
+        }
+
+        for (const id of ['hh', 'mm', 'ss']) {
+            $(id).oninput = updateAbs;
+
+            $(id).onchange = () => {
+                $(id).value = pad(Math.min(id === 'hh' ? 23 : 59, Math.max(
+                    0, Math.trunc(Number($(id).value) || 0)
+                )));
+
+                updateAbs();
+            };
+        }
+
+        function move(value) {
+            const date = new Date(Date.UTC(year, month + value, 1));
+
+            year = date.getUTCFullYear();
+            month = date.getUTCMonth();
+            calendar();
+        }
+
+        $('prev').onclick = () => move(-1);
+        $('next').onclick = () => move(1);
+
+        $('today').onclick = () => {
+            target = now();
+            sync();
+            render();
+        };
+
+        /* ========================================
+           日時指定タブの切り替え
+        ======================================== */
+
+        function tab(value) {
+            mode = value;
+
+            $('relative').hidden = mode !== 'rel';
+            $('absolute').hidden = mode !== 'abs';
+
+            $('relTab').classList.toggle('active', mode === 'rel');
+            $('absTab').classList.toggle('active', mode === 'abs');
+
+            if (mode === 'abs') {
+                sync();
+            } else {
+                calc();
+            }
+        }
+
+        $('relTab').onclick = () => tab('rel');
+        $('absTab').onclick = () => tab('abs');
+
+        /* ========================================
+           クリップボードへのコピー
+        ======================================== */
+
+        async function copy(value) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    const element = document.createElement('textarea');
+
+                    element.value = value;
+                    element.style.position = 'fixed';
+                    element.style.opacity = '0';
+
+                    document.body.append(element);
+
+                    element.select();
+                    element.setSelectionRange(0, value.length);
+
+                    const success = document.execCommand('copy');
+
+                    element.remove();
+
+                    if (!success) throw new Error('Copy failed');
+                }
+
+                $('toast').textContent = lang === 'ja'
+                    ? 'コピーしました！'
+                    : 'Copied!';
+
+            } catch {
+                $('toast').textContent = lang === 'ja'
+                    ? 'コピーできませんでした。コードを長押ししてコピーしてください。'
+                    : 'Copy failed. Select the code to copy manually.';
+            }
+
+            $('toast').hidden = false;
+
+            clearTimeout(timer);
+            timer = setTimeout(() => $('toast').hidden = true, 2500);
+        }
+
+        /* ========================================
+           表示形式一覧の生成
+        ======================================== */
+
+        for (const [type, label] of forms) {
+            const row = document.createElement('div');
+
+            row.className = 'format';
+            row.id = 'r' + type;
+
+            const pick = button('', () => {
+                selected = type;
+                render();
+            }, row);
+
+            pick.className = 'pick';
+            pick.id = 'p' + type;
+
+            const name = document.createElement('span');
+            const preview = document.createElement('strong');
+
+            name.textContent = label;
+            preview.id = 'v' + type;
+            preview.textContent = ':' + type;
+
+            pick.append(name, preview);
+
+            button('コピー', () => {
+                selected = type;
+                render();
+                copy(code(type));
+            }, row).className = 'copy';
+
+            $('formats').append(row);
+        }
+
+        $('copyMain').onclick = () => copy(code(selected));
+        $('copyUnix').onclick = () => copy(String(target));
+
+        /* ========================================
+           日本語・英語の翻訳データ
+        ======================================== */
+
+        const pairs = [
+            ['Discord タイムスタンプ', 'Discord Timestamp'],
+            ['日時を選ぶだけ。Discordで使える時間表示。', 'Choose a date and time for Discord.'],
+
+            ['01　日時を設定', '01  Set date and time'],
+            ['02　表示形式を選んでコピー', '02  Choose format and copy'],
+
+            ['タイムゾーン', 'Time zone'],
+            ['現在から指定', 'Relative time'],
+            ['カレンダーで指定', 'Calendar'],
+            ['どれくらい先・前？', 'How far from now?'],
+            ['方向', 'Direction'],
+            ['後', 'After'],
+            ['前', 'Before'],
+            ['クイック設定', 'Quick settings'],
+            ['今から計算し直す', 'Recalculate from now'],
+            ['時刻（24時間表示）', 'Time (24-hour)'],
+            ['現在の日時に戻す', 'Reset to now'],
+            ['設定した日時', 'Selected date and time'],
+
+            ['秒', 'Seconds'],
+            ['分', 'Minutes'],
+            ['時間', 'Hours'],
+            ['日', 'Days'],
+
+            ['2分後', 'In 2 min'],
+            ['5分後', 'In 5 min'],
+            ['10分後', 'In 10 min'],
+            ['30分後', 'In 30 min'],
+            ['1時間後', 'In 1 hour'],
+            ['明日の今頃', 'Tomorrow'],
+
+            ['相対時間', 'Relative time'],
+            ['時刻', 'Short time'],
+            ['時刻（秒あり）', 'Long time'],
+            ['短い日付', 'Short date'],
+            ['長い日付', 'Long date'],
+            ['日付と時刻', 'Date and time'],
+            ['曜日付き日時', 'Full date and time'],
+
+            ['コピー', 'Copy'],
+            ['数字のみコピー', 'Copy number'],
+
+            [
+                'コピーしたコードをDiscordのメッセージに貼り付けて送信してください。表示は閲覧者の言語・タイムゾーンに従います。',
+                'Paste the code into Discord. Display follows each viewer’s language and time zone.'
+            ],
+            [
+                'Discord 非公式ツール · データ送信なし · 世界のタイムゾーン対応',
+                'Unofficial Discord tool · No data sent · Worldwide time zones'
+            ]
+        ];
+
+        /* ========================================
+           翻訳対象の取得
+        ======================================== */
+
+        const walker = document.createTreeWalker(
+            document.querySelector('main'),
+            NodeFilter.SHOW_TEXT
+        );
+
+        const translations = [];
+        let node;
+
+        while (node = walker.nextNode()) {
+            const pair = pairs.find(pair => pair[0] === node.nodeValue.trim());
+
+            if (pair) translations.push([node, pair]);
+        }
+
+        /* ========================================
+           言語切り替え
+        ======================================== */
+
+        $('lang').onchange = () => {
+            lang = $('lang').value;
+
+            document.documentElement.lang = lang;
+
+            for (const [node, pair] of translations) {
+                node.nodeValue = pair[lang === 'ja' ? 0 : 1];
+            }
+
+            $('lang').options[0].textContent = lang === 'ja' ? '日本語' : 'Japanese';
+            $('lang').options[1].textContent = lang === 'ja' ? '英語' : 'English';
+
+            $('lang').setAttribute(
+                'aria-label', lang === 'ja' ? '言語' : 'Language'
+            );
+
+            calendar();
+            render();
+        };
+
+        /* ========================================
+           世界のタイムゾーン一覧
+        ======================================== */
+
+        const fallbackZones = [
+            'America/New_York',
+            'America/Los_Angeles',
+            'Europe/London',
+            'Europe/Paris',
+            'Asia/Seoul',
+            'Asia/Shanghai',
+            'Australia/Sydney'
+        ];
+
+        const zones = [...new Set([
+            zone,
+            'UTC',
+            'Asia/Tokyo',
+            ...(Intl.supportedValuesOf
+                ? Intl.supportedValuesOf('timeZone')
+                : fallbackZones)
+        ])];
+
+        for (const value of zones) {
+            const option = document.createElement('option');
+
+            option.value = value;
+            option.textContent = value;
+
+            $('zone').append(option);
+        }
+
+        $('zone').value = zone;
+
+        $('zone').onchange = () => {
+            zone = $('zone').value;
+            sync();
+            render();
+        };
+
+        /* ========================================
+           初期化・リアルタイム更新
+        ======================================== */
+
+        sync();
+        render();
+
+        setInterval(render, 1000);
+    </script>
+</body>
+</html>
